@@ -1,37 +1,23 @@
-#----------------------------------
-# Stage 1
-#----------------------------------
+FROM eclipse-temurin:17-jdk AS builder
 
-# Import docker image with maven installed
-FROM maven:3.8.3-openjdk-17 as builder 
+WORKDIR /app
 
-# Add maintainer, so that new user will understand who had written this Dockerfile
-MAINTAINER Madhup Pandey<madhuppandey2908@gmail.com>
+RUN apt-get update && apt-get install -y maven && rm -rf /var/lib/apt/lists/*
 
-# Add labels to the image to filter out if we have multiple application running
-LABEL app=bankapp
+COPY . /app
 
-# Set working directory
-WORKDIR /src
-
-# Copy source code from local to container
-COPY . /src
-
-# Build application and skip test cases
 RUN mvn clean install -DskipTests=true
 
-#--------------------------------------
-# Stage 2
-#--------------------------------------
+#-------------------stage2----------------
 
-# Import small size java image
-FROM openjdk:17-alpine as deployer
+FROM eclipse-temurin:17-jdk-alpine
 
-# Copy build from stage 1 (builder)
-COPY --from=builder /src/target/*.jar /src/target/bankapp.jar
+WORKDIR /app
 
-# Expose application port 
+COPY --from=builder /app/target/*.jar /app/target/bankapp.jar
+
 EXPOSE 8080
 
-# Start the application
-ENTRYPOINT ["java", "-jar", "/src/target/bankapp.jar"]
+CMD ["java","-jar","/app/target/bankapp.jar"]
+
+

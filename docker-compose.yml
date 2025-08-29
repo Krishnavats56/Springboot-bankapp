@@ -1,46 +1,41 @@
-version: "3.8"
 services:
   mysql:
     image: mysql:latest
     container_name: mysql
     environment:
-      - MYSQL_ROOT_PASSWORD=Test@123
-      - MYSQL_DATABASE=BankDB
-    volumes:
-      - bankapp-volume:/var/lib/mysql
+      MYSQL_ROOT_PASSWORD: Test@123
+      MYSQL_DATABASE: bankdb
+    ports:
+      - "3306:3306"
     networks:
-      - bankapp
+      - bankingapp
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
-      interval: 10s
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-pTest@123"]
+      interval: 5s
+      retries: 10
       timeout: 5s
-      retries: 3
-      start_period: 30s
 
-  mainapp:
-    image: ${DUSER}/${IMAGE}
-    container_name: Bankapp
+
+
+
+  bankapp:
+    build:
+      context: .
+    container_name: bank-app
     environment:
-      - SPRING_DATASOURCE_USERNAME=root
-      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/BankDB?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      - SPRING_DATASOURCE_PASSWORD=Test@123
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: Test@123
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/bankdb?allowPublicKeyRetrieval=true&useSSL=false
     ports:
       - "8080:8080"
-    depends_on:
-      mysql:
-        condition: service_healthy
     networks:
-      - bankapp
+      - bankingapp
+    depends_on:
+      - mysql
     restart: always
-    healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:8080/actuator/health || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 30s
+
 
 networks:
-  bankapp:
+  bankingapp:
+    
 
-volumes:
-    bankapp-volume:
